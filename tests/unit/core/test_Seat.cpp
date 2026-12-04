@@ -10,7 +10,7 @@ class Aircraft
 {
 };
 
-TEST_CASE("Seat Basic Logic", "[core][Seat]")
+TEST_CASE("Seat Basic Logic", "[core][Seat][FRS-1.3][FRS-3.2][L0]")
 {
     auto mockAircraft = std::make_shared<Aircraft>();
     Seat seat(12, 'A', SeatClass::First, 500, mockAircraft);

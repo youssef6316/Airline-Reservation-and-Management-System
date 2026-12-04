@@ -1,17 +1,20 @@
 # Build and binary artifacts
 /bin/
 /build/
-*.exe
 
 # IDE and Editor configurations
 /.vscode/
 
-# CI / Test Outputs and Reports
+# CI / test outputs and reports (scripts/run_tests.sh, Jenkins)
 /reports/
 *.log
 *.dmp
 *.xml
 data/test_env/reports/
+
+# AFRP local outputs (graphify Mind Map, sandbox scratch)
+graphify-out/
+.afrp/
 
 # Media artifacts
 *.mp4

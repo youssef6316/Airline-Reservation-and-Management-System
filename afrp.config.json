@@ -1,41 +1,67 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "project": {
     "name": "Airline-Reservation-and-Management-System",
     "language": "cpp",
     "std": "c++17",
-    "toolchain": "msys2-ucrt64",
-    "test_framework": "catch2",
+    "platform": "linux",
+    "toolchain": "gcc-13",
+    "container_image": "ci/Dockerfile",
+    "test_framework": "catch2-v2",
     "compiler": "g++"
+  },
+  "repository": {
+    "default_base_branch": "main",
+    "protected_branches": ["main"],
+    "bugfix_branch_pattern": "bugfix/<JIRA-KEY>"
   },
   "paths": {
     "docs_dir": "docs",
     "traceability_matrix": "docs/traceability_matrix.md",
     "testing_plan": "docs/testing_plan.md",
-    "src_dirs": [
-      "src",
-      "include"
-    ],
-    "test_dirs": [
-      "tests"
-    ],
+    "src_dirs": ["src", "include"],
+    "test_dirs": ["tests"],
     "test_data_dir": "data/test_env",
-    "production_data_dir": "data"
+    "production_data_dir": "data",
+    "vendored_dirs": ["third_party", "include/external"]
+  },
+  "environment": {
+    "TZ": "UTC",
+    "LC_ALL": "C.UTF-8",
+    "ARS_RANDOM_SEED": "20260101"
   },
   "commands": {
-    "build": "powershell -ExecutionPolicy Bypass -Command \"& C:\\msys64\\ucrt64\\bin\\g++.exe -std=c++17 -Wall -Wextra -Iinclude -Ithird_party (Get-ChildItem -Recurse -Filter *.cpp src | ForEach-Object { $_.FullName }) -o bin/AirlineReservationSystem.exe\"",
-    "test_all": "powershell -ExecutionPolicy Bypass -File .\\run_tests.ps1 -Xml",
+    "build": "make -j\"$(nproc)\" all",
+    "build_tests": "make -k -j\"$(nproc)\" tests",
+    "build_sanitized": "make clean && make SANITIZE=1 -j\"$(nproc)\" all tests",
+    "list_suites": "./scripts/run_tests.sh --list",
+    "test_all": "./scripts/run_tests.sh --tier all --xml",
     "test_tiers": {
-      "l0": "powershell -ExecutionPolicy Bypass -File .\\run_tests.ps1 -Tier l0 -Xml",
-      "l1": "powershell -ExecutionPolicy Bypass -File .\\run_tests.ps1 -Tier l1 -Xml",
-      "l2": "powershell -ExecutionPolicy Bypass -File .\\run_tests.ps1 -Tier l2 -Xml"
-    }
+      "l0": "./scripts/run_tests.sh --tier l0 --xml",
+      "l1": "./scripts/run_tests.sh --tier l1 --xml",
+      "l2": "./scripts/run_tests.sh --tier l2 --xml"
+    },
+    "test_suite": "./scripts/run_tests.sh --suite {suite} --xml",
+    "test_case": "./scripts/run_tests.sh --suite {suite} --filter {catch2_spec} --xml"
+  },
+  "tests": {
+    "suite_glob": "tests/unit/**/test_*.cpp",
+    "suite_name": "file stem, unique across the tree (test_<Name>)",
+    "binary": "bin/tests/<path under tests/unit without .cpp>",
+    "tier_tags": {"l0": "[L0]", "l1": "[L1]", "l2": "[L2]"},
+    "requirement_tag_pattern": "\\[(FRS|NFR)-[0-9]+(\\.[0-9]+)?\\]",
+    "registration": "automatic: a new tests/unit/**/test_*.cpp file is built and run by make and CI",
+    "isolation": "each suite runs against a fresh copy of data/test_env via ARS_TEST_DATA_DIR and ARS_TEST_TMP_DIR",
+    "suite_timeout_s": 300
   },
   "artifacts": {
-    "junit_xml_glob": "reports/*.xml",
+    "junit_xml_glob": "reports/junit_*.xml",
+    "summary_json_glob": "reports/summary_*.json",
     "logs_dir": "reports/logs",
     "dumps_dir": "reports/dumps",
     "build_log": "reports/logs/build.log",
+    "tests_build_log": "reports/logs/tests_build.log",
+    "suite_log": "reports/logs/<tier>_<suite>.log",
     "tier_logs": {
       "l0": "reports/logs/l0.log",
       "l1": "reports/logs/l1.log",
@@ -45,10 +71,19 @@
   "failure_policy": {
     "fail_fast_on_build": true,
     "run_all_test_tiers_on_failure": true,
+    "run_all_suites_in_tier_on_failure": true,
     "preserve_data_isolation": true
+  },
+  "change_policy": {
+    "protected_paths": ["data/*.json", "data/reports/**", "third_party/**", "include/external/**", "ci/**", "Jenkinsfile"],
+    "test_data_paths": ["data/test_env/**"]
+  },
+  "mind_map": {
+    "exclude": ["third_party/**", "include/external/**", "bin/**", "build/**", "reports/**", "UML Diagrams/**"]
   },
   "metadata": {
     "description": "Deterministic C++ testbed for automated trigger-based agentic debugging and regression resolution (AFRP).",
-    "baseline_status": "green"
+    "baseline_status": "green",
+    "baseline": {"suites": 13, "test_cases": 16, "assertions": 265}
   }
 }

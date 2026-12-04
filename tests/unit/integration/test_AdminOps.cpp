@@ -16,18 +16,18 @@ struct AdminEnvFixture {
     json origPassengers;
 
     AdminEnvFixture() {
-        PathConfig::setDataDir("data/test_env");
-        origFlights    = JsonHandler::loadJson("data/test_env/flights.json");
-        origAircrafts  = JsonHandler::loadJson("data/test_env/aircrafts.json");
-        origLogs       = JsonHandler::loadJson("data/test_env/maintenance_logs.json");
-        origPassengers = JsonHandler::loadJson("data/test_env/passengers.json");
+        PathConfig::setDataDir(PathConfig::testDataDir());
+        origFlights    = JsonHandler::loadJson(PathConfig::getFlightsPath());
+        origAircrafts  = JsonHandler::loadJson(PathConfig::getAircraftsPath());
+        origLogs       = JsonHandler::loadJson(PathConfig::getMaintenanceLogsPath());
+        origPassengers = JsonHandler::loadJson(PathConfig::getPassengersPath());
     }
 
     ~AdminEnvFixture() {
-        JsonHandler::saveJson("data/test_env/flights.json", origFlights);
-        JsonHandler::saveJson("data/test_env/aircrafts.json", origAircrafts);
-        JsonHandler::saveJson("data/test_env/maintenance_logs.json", origLogs);
-        JsonHandler::saveJson("data/test_env/passengers.json", origPassengers);
+        JsonHandler::saveJson(PathConfig::getFlightsPath(), origFlights);
+        JsonHandler::saveJson(PathConfig::getAircraftsPath(), origAircrafts);
+        JsonHandler::saveJson(PathConfig::getMaintenanceLogsPath(), origLogs);
+        JsonHandler::saveJson(PathConfig::getPassengersPath(), origPassengers);
         PathConfig::setDataDir("data");
     }
 };

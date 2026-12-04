@@ -24,7 +24,8 @@
 #include "core/Seat.hpp"
 #include "payment/Cash.hpp"
 #include "payment/CreditCard.hpp"
-#include "payment/Paypal.hpp"
+#include "payment/PayPal.hpp"
+#include "utils/PathConfig.hpp"
 
 int Menu::showMainMenu()
 {
@@ -102,7 +103,7 @@ std::shared_ptr<class IUser> Menu::handleSignUp()
     {
         auto passenger = std::make_shared<Passenger>(uname, pwd);
         json j = passenger->toJson();
-        bool ok = RepositoryUtils::appendToFile("data/passengers.json", j);
+        bool ok = RepositoryUtils::appendToFile(PathConfig::getPassengersPath(), j);
         if (!ok)
         {
             std::cout << "Registration failed (couldn't write file).\n";
@@ -115,7 +116,7 @@ std::shared_ptr<class IUser> Menu::handleSignUp()
     {
         auto agent = std::make_shared<BookingAgent>(uname, pwd);
         json j = agent->toJson();
-        bool ok = RepositoryUtils::appendToFile("data/bookingAgents.json", j);
+        bool ok = RepositoryUtils::appendToFile(PathConfig::getBookingAgentsPath(), j);
         if (!ok)
         {
             std::cout << "Registration failed (couldn't write file).\n";
@@ -195,7 +196,7 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         if (c == 1)
         {
             json j = buildFlightJsonInteractive();
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             if (repo.add(j))
                 std::cout << "Flight added successfully.\n";
             else
@@ -208,7 +209,7 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         else if (c == 3)
         {
             std::string fn = promptLine("Enter Flight Number to remove: ");
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             if (repo.removeById(fn))
                 std::cout << "Flight removed.\n";
             else
@@ -216,7 +217,7 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         }
         else if (c == 4)
         {
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             auto all = repo.getAll();
             std::cout << "\nAll Flights:\n";
             for (const auto &f : all)
@@ -260,7 +261,7 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         if (c == 1)
         {
             json j = buildFlightJsonInteractive();
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             if (repo.add(j)) std::cout << "Flight added successfully.\n";
             else std::cout << "Failed to add flight.\n";
         }
@@ -268,14 +269,14 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         {
             std::string fn = promptLine("Enter Flight Number to update: ");
             json updated = buildFlightJsonInteractive();
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             if (repo.updateById(fn, updated)) std::cout << "Flight updated.\n";
             else std::cout << "Failed to update flight (not found?).\n";
         }
         else if(c == 3)
         {
             std::string fn = promptLine("Enter Arrived Flight Number : ");
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             json updated = repo.findById(fn);
             updated["status"] = "Completed";
             if (repo.updateById(fn, updated)) std::cout << "Flight updated.\n";
@@ -284,13 +285,13 @@ void Menu::admManageFlights(std::shared_ptr<Administrator> admin)
         else if (c == 4)
         {
             std::string fn = promptLine("Enter Flight Number to remove: ");
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             if (repo.removeById(fn)) std::cout << "Flight removed.\n";
             else std::cout << "Failed to remove flight.\n";
         }
         else if (c == 5)
         {
-            FlightRepository repo("data/flights.json");
+            FlightRepository repo(PathConfig::getFlightsPath());
             auto all = repo.getAll();
             std::cout << "\nAll Flights:\n";
             for (const auto &f : all)
@@ -327,7 +328,7 @@ void Menu::admManageAircraft(std::shared_ptr<Administrator> admin)
                   << "Enter choice: ";
 
         int c = promptInt("");
-        AircraftRepository arepo("data/aircrafts.json");
+        AircraftRepository arepo(PathConfig::getAircraftsPath());
 
         if (c == 1)
         {
@@ -388,7 +389,7 @@ void Menu::admManageAircraft(std::shared_ptr<Administrator> admin)
             }
 
             MaintenanceLog log(aircraftName, description);
-            MaintenanceRepository mrepo("data/MaintenanceLogs.json");
+            MaintenanceRepository mrepo(PathConfig::getMaintenanceLogsPath());
 
             if (mrepo.add(log.toJson()))
             {
@@ -427,7 +428,7 @@ void Menu::admManageAircraft(std::shared_ptr<Administrator> admin)
                   << "5. Back to Admin Menu\n"
                   << "Enter choice: ";
         int c = promptInt("");
-        AircraftRepository arepo("data/aircrafts.json");
+        AircraftRepository arepo(PathConfig::getAircraftsPath());
         if (c == 1)
         {
             json j = buildAircraftJsonInteractive();
@@ -493,7 +494,7 @@ void Menu::admLogMaintenance(std::shared_ptr<Administrator> admin)
 
     MaintenanceLog log(aircraftName, description);
 
-    MaintenanceRepository repo("data/maintenanceLogs.json");
+    MaintenanceRepository repo(PathConfig::getMaintenanceLogsPath());
     if (repo.add(log.toJson()))
         std::cout << "Maintenance logged successfully by " << log.getEngineerName()
                   << " (Log ID: " << log.getLogId() << ")\n";
@@ -516,9 +517,9 @@ void Menu::admManageUsers(std::shared_ptr<Administrator> admin)
                   << "6. Back\n"
                   << "Enter choice: ";
         int c = promptInt("");
-        PassengerRepository prepo("data/users/passengers.json");
-        BookingAgentRepository arepo("data/users/bookingAgents.json");
-        AdministratorRepository adminRepo("data/users/administrators.json");
+        PassengerRepository prepo(PathConfig::getPassengersPath());
+        BookingAgentRepository arepo(PathConfig::getBookingAgentsPath());
+        AdministratorRepository adminRepo(PathConfig::getAdministratorsPath());
 
         if (c == 1)
         {
@@ -649,7 +650,7 @@ void Menu::admUpdateFlightMenu(std::shared_ptr<Administrator> admin)
 void Menu::admUpdateFlightDetails(std::shared_ptr<Administrator> admin, const std::string& flightNumber)
 {
     json updated = buildFlightJsonInteractive();
-    FlightRepository repo("data/flights.json");
+    FlightRepository repo(PathConfig::getFlightsPath());
 
     if (repo.updateById(flightNumber, updated))
         std::cout << "Flight details updated successfully.\n";
@@ -659,7 +660,7 @@ void Menu::admUpdateFlightDetails(std::shared_ptr<Administrator> admin, const st
 void Menu::admAssignCrewToFlight(std::shared_ptr<Administrator> admin, const std::string& flightNumber)
 {
     // --- Load the flight from repository ---
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto fjson = frepo.findById(flightNumber);
 
     if (!fjson)
@@ -771,7 +772,7 @@ void Menu::admAssignCrewToFlight(std::shared_ptr<Administrator> admin, const std
 
 void Menu::admUpdateFlightStatus(std::shared_ptr<Administrator> admin, const std::string& flightNumber)
 {
-    FlightRepository repo("data/flights.json");
+    FlightRepository repo(PathConfig::getFlightsPath());
     auto flightJson = repo.findById(flightNumber);
 
     if (!flightJson)
@@ -862,7 +863,7 @@ void Menu::agentSearchFlights(std::shared_ptr<BookingAgent> agent)
     std::string destination = promptLine("Enter Destination: ");
     std::string departureDate = promptLine("Enter Departure Date (YYYY-MM-DD): ");
 
-    FlightRepository repo("data/flights.json");
+    FlightRepository repo(PathConfig::getFlightsPath());
     auto flights = repo.findFlights(origin, destination, departureDate);
 
     agent->searchFlights(flights);
@@ -901,7 +902,7 @@ void Menu::agentBookFlight(std::shared_ptr<BookingAgent> agent)
 
     // ----------------- Load Passenger -----------------
     std::string passengerId = promptLine("Enter Passenger ID: ");
-    PassengerRepository passengerRepo("data/passengers.json");
+    PassengerRepository passengerRepo(PathConfig::getPassengersPath());
     auto pjson = passengerRepo.findById(passengerId);
     if (!pjson)
     {
@@ -927,7 +928,7 @@ void Menu::agentBookFlight(std::shared_ptr<BookingAgent> agent)
 
     // ----------------- Load Flight -----------------
     std::string flightNumber = promptLine("Enter Flight Number: ");
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto fjson = frepo.findById(flightNumber);
     if (!fjson)
     {
@@ -1048,7 +1049,7 @@ void Menu::agentModifyReservation(std::shared_ptr<BookingAgent> agent)
     }
 
     std::string reservationId = promptLine("Enter Reservation ID to modify: ");
-    ReservationRepository resRepo("data/reservations.json");
+    ReservationRepository resRepo(PathConfig::getReservationsPath());
     auto rjson = resRepo.findById(reservationId);
 
     if (!rjson)
@@ -1062,7 +1063,7 @@ void Menu::agentModifyReservation(std::shared_ptr<BookingAgent> agent)
 
     if (!flight)
     {
-        FlightRepository frepo("data/flights.json");
+        FlightRepository frepo(PathConfig::getFlightsPath());
         auto fjson = frepo.findById(rjson->at("flightNumber"));
         if (!fjson)
         {
@@ -1143,7 +1144,7 @@ void Menu::agentCancelReservation(const std::shared_ptr<BookingAgent>& agent)
     std::string reservationId = promptLine("Enter reservation ID to cancel: ");
 
     // ✅ Load all reservations using RepositoryUtils
-    auto reservationsJson = RepositoryUtils::getAll("data/reservations.json");
+    auto reservationsJson = RepositoryUtils::getAll(PathConfig::getReservationsPath());
     if (reservationsJson.empty()) {
         std::cout << "No reservations found.\n";
         return;
@@ -1165,7 +1166,7 @@ void Menu::agentCancelReservation(const std::shared_ptr<BookingAgent>& agent)
     // ✅ Load passenger info from file
     std::string passengerId = reservationJson.value("passengerId", "");
     auto passengerJsonOpt = RepositoryUtils::getById(
-        "data/passengers.json", "passengerId", passengerId
+        PathConfig::getPassengersPath(), "passengerId", passengerId
     );
 
     if (!passengerJsonOpt.has_value()) {
@@ -1256,7 +1257,7 @@ void Menu::agentSearchFlights(std::shared_ptr<BookingAgent> agent)
     std::string departureDate = promptLine("Enter Departure Date (YYYY-MM-DD): ");
 
     // Use repository logic (includes next day results automatically)
-    FlightRepository repo("data/flights.json");
+    FlightRepository repo(PathConfig::getFlightsPath());
     auto flights = repo.findFlights(origin, destination, departureDate);
 
     // Delegate printing to BookingAgent’s method
@@ -1277,7 +1278,7 @@ void Menu::agentBookFlight(std::shared_ptr<BookingAgent> agent)
     std::string seatId = promptLine("Enter Seat Number (e.g., 12A): ");
 
     // --- Fetch Passenger (as IUser first) ---
-    PassengerRepository passengerRepo("data/users/passengers.json");
+    PassengerRepository passengerRepo(PathConfig::getPassengersPath());
     auto pjson = passengerRepo.findById(passengerId);
     if (!pjson)
     {
@@ -1304,7 +1305,7 @@ void Menu::agentBookFlight(std::shared_ptr<BookingAgent> agent)
     }
 
     // --- Fetch Flight ---
-    FlightRepository flightRepo("data/flights.json");
+    FlightRepository flightRepo(PathConfig::getFlightsPath());
     auto fjson = flightRepo.findById(flightNumber);
     if (!fjson)
     {
@@ -1386,7 +1387,7 @@ void Menu::agentModifyReservation(std::shared_ptr<BookingAgent> agent)
     std::string reservationId = promptLine("Enter Reservation ID to modify: ");
 
     // --- Load reservation ---
-    ReservationRepository resRepo("data/reservations.json");
+    ReservationRepository resRepo(PathConfig::getReservationsPath());
     auto rjson = resRepo.findById(reservationId);
     if (!rjson)
     {
@@ -1415,7 +1416,7 @@ void Menu::agentModifyReservation(std::shared_ptr<BookingAgent> agent)
     if (!flight)
     {
         // reconstruct flight if needed
-        FlightRepository frepo("data/flights.json");
+        FlightRepository frepo(PathConfig::getFlightsPath());
         auto fjson = frepo.findById(reservation->getFlight()->getFlightNumber());
         if (!fjson)
         {
@@ -1453,7 +1454,7 @@ void Menu::agentModifyReservation(std::shared_ptr<BookingAgent> agent)
     agent->modifyReservation(reservation, newSeat);
     std::cout << "Modification process completed.\n";
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     frepo.updateById(flight->getFlightNumber(), flight->toJson());
 
 } 
@@ -1469,7 +1470,7 @@ void Menu::agentCancelReservation(std::shared_ptr<BookingAgent> agent)
     std::string reservationId = promptLine("Enter Reservation ID to cancel: ");
 
     // --- Load reservation from repository ---
-    ReservationRepository resRepo("data/reservations.json");
+    ReservationRepository resRepo(PathConfig::getReservationsPath());
     auto rjson = resRepo.findById(reservationId);
     if (!rjson)
     {
@@ -1510,7 +1511,7 @@ void Menu::agentCancelReservation(std::shared_ptr<BookingAgent> agent)
     auto flight = reservation->getFlight();
     if (flight)
     {
-        FlightRepository frepo("data/flights.json");
+        FlightRepository frepo(PathConfig::getFlightsPath());
         frepo.updateById(flight->getFlightNumber(), flight->toJson());
     }
 
@@ -1560,7 +1561,7 @@ void Menu::passengerSearchFlights(std::shared_ptr<Passenger> passenger)
     std::string destination = promptLine("Enter Destination: ");
     std::string date = promptLine("Enter Departure Date (YYYY-MM-DD): ");
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto flights = frepo.findFlights(origin, destination, date);
 
     // delegate actual display to Passenger
@@ -1594,7 +1595,7 @@ void Menu::passengerBookFlight(std::shared_ptr<Passenger> passenger)
 {
     std::string flightNumber = promptLine("Enter Flight Number: ");
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto fjson = frepo.findById(flightNumber);
     if (!fjson) {
         std::cout << "Flight not found.\n";
@@ -1717,7 +1718,7 @@ void Menu::passengerBookFlight(std::shared_ptr<Passenger> passenger)
 {
     std::string flightNumber = promptLine("Enter Flight Number: ");
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto fjson = frepo.findById(flightNumber);
     if (!fjson) { std::cout << "Flight not found.\n"; return; }
 // the following line is the cause of every time the flight is reset -> all the seats are available
@@ -1786,14 +1787,14 @@ void Menu::passengerBookFlight(std::shared_ptr<Passenger> passenger)
     seat->setAvailability(false); // mark as booked
     // optionally: seat->assignPassenger(passenger->getId());
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     frepo.updateById(flight->getFlightNumber(), flight->toJson());
 }
 */
 
 void Menu::passengerViewReservations(std::shared_ptr<Passenger> passenger)
 {
-    ReservationRepository rrepo("data/reservations.json");
+    ReservationRepository rrepo(PathConfig::getReservationsPath());
     auto allJson = rrepo.getAll();
 
     std::vector<std::shared_ptr<Reservation>> reservations;
@@ -1809,7 +1810,7 @@ void Menu::passengerModifyReservation(std::shared_ptr<Passenger> passenger)
 {
     std::string reservationId = promptLine("Enter Reservation ID: ");
 
-    ReservationRepository rrepo("data/reservations.json");
+    ReservationRepository rrepo(PathConfig::getReservationsPath());
     auto rjson = rrepo.findById(reservationId);
 
     if (!rjson)
@@ -1821,7 +1822,7 @@ void Menu::passengerModifyReservation(std::shared_ptr<Passenger> passenger)
     std::string flightNumber = rjson->at("flightNumber");
     std::string currentSeatId = rjson->at("seatId");
 
-    FlightRepository frepo("data/flights.json");
+    FlightRepository frepo(PathConfig::getFlightsPath());
     auto fjson = frepo.findById(flightNumber);
     if (!fjson)
     {
@@ -1892,7 +1893,7 @@ void Menu::passengerCancelReservation(std::shared_ptr<Passenger> passenger)
 {
     std::string resId = promptLine("Enter Reservation ID: ");
 
-    ReservationRepository rrepo("data/reservations.json");
+    ReservationRepository rrepo(PathConfig::getReservationsPath());
     auto rjson = rrepo.findById(resId);
     if (!rjson) { std::cout << "Reservation not found.\n"; return; }
 
@@ -1907,7 +1908,7 @@ void Menu::passengerCheckIn(std::shared_ptr<Passenger> passenger)
 {
     std::string resId = promptLine("Enter Reservation ID: ");
 
-    ReservationRepository rrepo("data/reservations.json");
+    ReservationRepository rrepo(PathConfig::getReservationsPath());
     auto rjson = rrepo.findById(resId);
     if (!rjson) { std::cout << "Reservation not found.\n"; return; }
 
@@ -1953,7 +1954,7 @@ std::string Menu::promptLine(const std::string& msg)
     std::string input;
     std::getline(std::cin, input);
 
-    // Prevent trailing carriage returns (Windows)
+    // Strip a trailing carriage return (CRLF input)
     if (!input.empty() && input.back() == '\r')
         input.pop_back();
 

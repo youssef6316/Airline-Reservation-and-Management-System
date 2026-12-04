@@ -1,6 +1,6 @@
 # Requirements Traceability Matrix (RTM)
 **Project:** Airline Reservation and Management System  
-**Framework:** Catch2 v2.13.10 | Toolchain: MSYS2 UCRT (g++ std=c++17)  
+**Framework:** Catch2 v2.13.10 | Platform: Linux, g++ 13 (std=c++17)  
 **Status:** 100% Deterministic Baseline Achieved (Ready for CI/CD & Bug Seeding)
 
 ---
@@ -60,5 +60,8 @@
 | **Check-In Actor Authority** | Discrepancy between code and API docs | Confirmed in `src/system/ReservationService.cpp` that only Passengers can check in; updated `docs/api_reference.md` and `docs/requirements.md` [FRS-3.7]. | Documented and verified via unit tests. |
 | **Aircraft JSON Schema** | `Aircraft::fromJson` threw on missing `"seats"` key | Handled gracefully: `if (j.contains("seats"))` in `src/core/Aircraft.cpp`. Now supports both `aircrafts.json` and `flights.json`. | Backward-compatible and clean. |
 | **Hardcoded Persistence Paths** | `ReservationService`, `Administrator`, and reports hardcoded `"data/*.json"` | Implemented `include/utils/PathConfig.hpp` defaulting to `"data"`, overridable by test fixtures to `"data/test_env"`. | Production execution untouched; zero test mutation to production data. |
-| **Test Framework & Tooling** | Legacy documentation referenced Google Test (`gTest`/`gMock`) | Updated all testing docs to Catch2 v2 (`third_party/catch.hpp`) and MSYS2 UCRT compiler. | 100% executable under Windows UCRT toolchain. |
-| **CI/CD Test Reporting** | Undocumented Jenkins XML generation | Standardized Catch2 `-r junit -o reports/<name>.xml` flag in `Makefile` and `run_tests.ps1`. | Ready for Jenkins `junit 'reports/*.xml'` step. |
+| **Test Framework & Tooling** | Legacy documentation referenced Google Test (`gTest`/`gMock`) | Updated all testing docs to Catch2 v2 (`third_party/catch.hpp`); migrated from MSYS2 UCRT to Linux g++ 13 (`ci/Dockerfile`). | 100% executable on Linux; same image in CI and the AFRP sandbox. |
+| **CI/CD Test Reporting** | Undocumented Jenkins XML generation | `scripts/run_tests.sh` emits `reports/junit_<tier>_<suite>.xml` plus `reports/summary_<tier>.json`; compile errors, crashes and timeouts become JUnit entries. | Ready for Jenkins `junit 'reports/*.xml'` step. |
+| **Test Fixture Pollution** | `test_AdminOps` restored `maintenance_logs.json` while code wrote `maintenanceLogs.json`; every run appended to the tracked fixture | Fixtures use `PathConfig` getters; runner isolates each suite in a temporary copy (`ARS_TEST_DATA_DIR`); CI isolation check now covers `data/test_env`. | Test runs are idempotent and leave the tree clean. |
+| **Platform Portability** | `localtime_s`, a case-mismatched include and ~50 hardcoded `data/` paths only worked on Windows | POSIX `localtime_r`, `PayPal.hpp` include, all persistence through `PathConfig` (`ARS_DATA_DIR`). | Builds and passes on Linux, also under ASan/UBSan. |
+| **Tier Tags** | `test_Seat`, `test_Payment`, `test_IdGenerator`, `test_JsonHandler` had no `[L0]` or requirement tags | Tags added from this matrix's backward table. | Tier selection and requirement mapping are machine-readable from the tests. |

@@ -528,9 +528,10 @@ void OperationalReport::generate(const std::string& monthYear)
     // Print brief console message and save to file
     ss << "----------------------------------------\n";
     std::cout << "Generating Operational Report for " << monthYear << "...\n";
-    saveToTxt("data/reports/operationalReports.txt", reportBody);
+    std::filesystem::create_directories(PathConfig::getReportsDir());
+    saveToTxt(PathConfig::getPath("reports/operationalReports.txt"), reportBody);
     std::cout << reportBody << std::endl;
-    std::cout << "Operational report saved to data/reports/operationalReports.txt\n";
+    std::cout << "Operational report saved to " << PathConfig::getPath("reports/operationalReports.txt") << "\n";
 }
 
 
@@ -689,10 +690,11 @@ void OperationalReport::generate(const std::string& monthYear)
     // 4️⃣ Output & Save
     // -----------------------------
     std::string reportBody = ss.str();
-    saveToTxt("data/reports/operationalReports.txt", reportBody);
+    std::filesystem::create_directories(PathConfig::getReportsDir());
+    saveToTxt(PathConfig::getPath("reports/operationalReports.txt"), reportBody);
 
     std::cout << "Generating Operational Report for " << monthYear << "...\n";
     std::cout << reportBody << std::endl;
-    std::cout << "Operational report saved to data/reports/operationalReports.txt\n";
+    std::cout << "Operational report saved to " << PathConfig::getPath("reports/operationalReports.txt") << "\n";
 }
 */

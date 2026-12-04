@@ -112,11 +112,7 @@ std::string Flight::formatDateTime(const std::chrono::system_clock::time_point& 
 {
     std::time_t t = std::chrono::system_clock::to_time_t(tp);
     std::tm buf;
-//#ifdef _WIN32
-    localtime_s(&buf, &t);
-//#else
-//    localtime_r(&t, &buf);
-//#endif
+    localtime_r(&t, &buf);
     std::ostringstream oss;
     oss << std::put_time(&buf, "%Y-%m-%d %H:%M");
     return oss.str();
@@ -128,11 +124,7 @@ std::string Flight::formatTimeHM(const std::chrono::system_clock::time_point& tp
 {
     std::time_t t = std::chrono::system_clock::to_time_t(tp);
     std::tm buf;
-//#ifdef _WIN32
-    localtime_s(&buf, &t);
-//#else
-//    localtime_r(&t, &buf);
-//#endif
+    localtime_r(&t, &buf);
     std::ostringstream oss;
     oss << std::setw(2) << std::setfill('0') << buf.tm_hour
         << ":" << std::setw(2) << std::setfill('0') << buf.tm_min;

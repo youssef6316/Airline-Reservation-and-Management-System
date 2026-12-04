@@ -10,16 +10,16 @@ struct AuthEnvFixture {
     json origPassengers;
 
     AuthEnvFixture() {
-        PathConfig::setDataDir("data/test_env");
-        origAdmins = JsonHandler::loadJson("data/test_env/administrators.json");
-        origAgents = JsonHandler::loadJson("data/test_env/bookingAgents.json");
-        origPassengers = JsonHandler::loadJson("data/test_env/passengers.json");
+        PathConfig::setDataDir(PathConfig::testDataDir());
+        origAdmins = JsonHandler::loadJson(PathConfig::getAdministratorsPath());
+        origAgents = JsonHandler::loadJson(PathConfig::getBookingAgentsPath());
+        origPassengers = JsonHandler::loadJson(PathConfig::getPassengersPath());
     }
 
     ~AuthEnvFixture() {
-        JsonHandler::saveJson("data/test_env/administrators.json", origAdmins);
-        JsonHandler::saveJson("data/test_env/bookingAgents.json", origAgents);
-        JsonHandler::saveJson("data/test_env/passengers.json", origPassengers);
+        JsonHandler::saveJson(PathConfig::getAdministratorsPath(), origAdmins);
+        JsonHandler::saveJson(PathConfig::getBookingAgentsPath(), origAgents);
+        JsonHandler::saveJson(PathConfig::getPassengersPath(), origPassengers);
         PathConfig::setDataDir("data");
     }
 };

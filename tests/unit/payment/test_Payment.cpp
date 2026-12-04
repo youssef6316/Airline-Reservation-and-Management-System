@@ -6,7 +6,7 @@
 #include "payment/PayPal.hpp"
 #include <memory>
 
-TEST_CASE("Payment Strategy Logic", "[payment]") {
+TEST_CASE("Payment Strategy Logic", "[payment][FRS-3.4][L0]") {
     double amount = 150.0;
 
     SECTION("Cash Payment") {

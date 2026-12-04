@@ -1,6 +1,7 @@
 #include <iostream>
 #include <iomanip>
 #include <sstream>
+#include <ctime>
 #include "core/Reservation.hpp"
 #include "utils/IdGenerator.hpp"
 #include "roles/Passenger.hpp"
@@ -58,9 +59,10 @@ void Reservation::computeBoardingTime()
 std::string Reservation::getBoardingTimeString() const
 {
     std::time_t bt = std::chrono::system_clock::to_time_t(boardingTime);
-    std::tm* tmPtr = std::localtime(&bt);
+    std::tm buf{};
+    localtime_r(&bt, &buf);
     std::ostringstream oss;
-    oss << std::put_time(tmPtr, "%Y-%m-%d %H:%M");
+    oss << std::put_time(&buf, "%Y-%m-%d %H:%M");
     return oss.str();
 }
 

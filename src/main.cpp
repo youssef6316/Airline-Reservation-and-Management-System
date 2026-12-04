@@ -1,18 +1,26 @@
 #include <iostream>
+#include <cstdlib>
 #include <memory>
 #include "system/AuthenticationManager.hpp"
 #include "roles/IUser.hpp"
 #include "system/Menu.hpp"
+#include "utils/PathConfig.hpp"
 
 int main()
 {
+    // ARS_DATA_DIR redirects all persistence (default: ./data, relative to the project root).
+    if (const char* dataDir = std::getenv("ARS_DATA_DIR"); dataDir != nullptr && *dataDir != '\0')
+    {
+        PathConfig::setDataDir(dataDir);
+    }
+
     // Paths used across your repo snippets
-    const std::string adminPath = "data/administrators.json";
-    const std::string agentPath = "data/bookingAgents.json";
-    const std::string passengerPath = "data/passengers.json";
-    const std::string flightsPath = "data/flights.json";
-    const std::string aircraftPath = "data/aircrafts.json";
-    const std::string reservationsPath = "data/reservations.json";
+    const std::string adminPath = PathConfig::getAdministratorsPath();
+    const std::string agentPath = PathConfig::getBookingAgentsPath();
+    const std::string passengerPath = PathConfig::getPassengersPath();
+    const std::string flightsPath = PathConfig::getFlightsPath();
+    const std::string aircraftPath = PathConfig::getAircraftsPath();
+    const std::string reservationsPath = PathConfig::getReservationsPath();
 
     AuthenticationManager auth(adminPath, agentPath, passengerPath);
 

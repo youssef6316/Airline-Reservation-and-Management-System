@@ -1,13 +1,22 @@
 #define CATCH_CONFIG_MAIN
 #include "catch.hpp"
 #include "utils/JsonHandler.hpp"
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 
 namespace fs = std::filesystem;
 
-TEST_CASE("JsonHandler Persistence Logic", "[utils][JsonHandler]") {
-    std::string testFile = "tests/unit/utils/json_tmp/test.json";
+// Scratch file outside the repository: ARS_TEST_TMP_DIR (set by scripts/run_tests.sh) or the system temp dir.
+static std::string scratchJsonPath() {
+    const char* tmp = std::getenv("ARS_TEST_TMP_DIR");
+    fs::path dir = (tmp != nullptr && *tmp != '\0') ? fs::path(tmp) : fs::temp_directory_path() / "ars_json_handler";
+    fs::create_directories(dir);
+    return (dir / "test.json").string();
+}
+
+TEST_CASE("JsonHandler Persistence Logic", "[utils][JsonHandler][NFR-01][L0]") {
+    std::string testFile = scratchJsonPath();
     
     // Cleanup before each test
     if (fs::exists(testFile)) fs::remove(testFile);
