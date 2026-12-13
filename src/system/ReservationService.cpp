@@ -674,7 +674,7 @@ bool ReservationService::modifyReservation(const std::shared_ptr<IUser>& actor,
             }
 
             if (reservation->getSeat() &&
-                reservation->getSeat()->getSeatClass() != newSeat->getSeatClass())
+                reservation->getSeat()->getSeatClass() == newSeat->getSeatClass())
             {
                 std::cout << "Error: Cannot change to a different seat class.\n";
                 return false;
