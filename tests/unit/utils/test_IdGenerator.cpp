@@ -5,8 +5,9 @@
 #include <string>
 #include <algorithm>
 #include <cctype>
+#include <stdexcept>
 
-TEST_CASE("IdGenerator::generateId uniqueness and format", "[utils][IdGenerator]")
+TEST_CASE("IdGenerator::generateId uniqueness and format", "[utils][IdGenerator][FRS-1.6][FRS-3.3][L0]")
 {
     SECTION("Generate 1000 unique 3-digit numeric IDs")
     {
@@ -29,7 +30,17 @@ TEST_CASE("IdGenerator::generateId uniqueness and format", "[utils][IdGenerator]
     }
 }
 
-TEST_CASE("IdGenerator::getRandomIATACode validity", "[utils][IdGenerator]")
+TEST_CASE("IdGenerator::generateId fails fast when the 3-digit space is exhausted", "[utils][IdGenerator][L0]")
+{
+    // Drain whatever is left of the 1,000-ID space in this process, then one more call must throw, not hang.
+    for (int i = 0; i < 1000; ++i)
+    {
+        try { IdGenerator::generateId(); } catch (const std::runtime_error&) { break; }
+    }
+    REQUIRE_THROWS_AS(IdGenerator::generateId(), std::runtime_error);
+}
+
+TEST_CASE("IdGenerator::getRandomIATACode validity", "[utils][IdGenerator][FRS-1.6][FRS-3.3][L0]")
 {
     SECTION("Generated codes are valid and cover the approved list")
     {
@@ -52,7 +63,7 @@ TEST_CASE("IdGenerator::getRandomIATACode validity", "[utils][IdGenerator]")
     }
 }
 
-TEST_CASE("IdGenerator::getRandomEngineerName validity", "[utils][IdGenerator]")
+TEST_CASE("IdGenerator::getRandomEngineerName validity", "[utils][IdGenerator][FRS-1.6][FRS-3.3][L0]")
 {
     SECTION("Generated names are valid and cover the approved list")
     {

@@ -22,16 +22,16 @@ struct TestEnvFixture {
     json origReservations;
 
     TestEnvFixture() {
-        PathConfig::setDataDir("data/test_env");
-        origPassengers   = JsonHandler::loadJson("data/test_env/passengers.json");
-        origFlights      = JsonHandler::loadJson("data/test_env/flights.json");
-        origReservations = JsonHandler::loadJson("data/test_env/reservations.json");
+        PathConfig::setDataDir(PathConfig::testDataDir());
+        origPassengers   = JsonHandler::loadJson(PathConfig::getPassengersPath());
+        origFlights      = JsonHandler::loadJson(PathConfig::getFlightsPath());
+        origReservations = JsonHandler::loadJson(PathConfig::getReservationsPath());
     }
 
     ~TestEnvFixture() {
-        JsonHandler::saveJson("data/test_env/passengers.json", origPassengers);
-        JsonHandler::saveJson("data/test_env/flights.json", origFlights);
-        JsonHandler::saveJson("data/test_env/reservations.json", origReservations);
+        JsonHandler::saveJson(PathConfig::getPassengersPath(), origPassengers);
+        JsonHandler::saveJson(PathConfig::getFlightsPath(), origFlights);
+        JsonHandler::saveJson(PathConfig::getReservationsPath(), origReservations);
         PathConfig::setDataDir("data");
     }
 };

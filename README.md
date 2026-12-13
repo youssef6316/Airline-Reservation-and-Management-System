@@ -6,7 +6,8 @@ A console-based airline reservation application written in C++. Passengers can c
 
 - GNU Make
 - `g++` with C++17 support
-- Linux, macOS, or a compatible Unix-like shell (such as WSL on Windows)
+- Linux (the supported platform; CI and the AFRP sandbox use the `ci/Dockerfile` image: Debian bookworm, g++ 13)
+- `bash`, `git`, `coreutils` (`timeout`, `mktemp`) for the test runner
 
 ## Build and run
 
@@ -19,7 +20,7 @@ make run
 
 The executable is created at `bin/AirlineReservationSystem`. You can also build and run it in one step with `make run`.
 
-Run the application from the project root so it can access the JSON files in `data/`.
+Run the application from the project root so it can access the JSON files in `data/`, or point it elsewhere with `ARS_DATA_DIR=/path/to/data ./bin/AirlineReservationSystem`.
 
 ## Testing Framework
 
@@ -33,38 +34,32 @@ The project employs a tiered testing strategy to ensure high reliability:
 
 ### How to Run Tests
 
-Tests are implemented using the **Catch2** framework (v2.13.10) with full JUnit XML export capabilities for CI/CD:
+Tests use **Catch2** (v2.13.10). Every `tests/unit/**/test_*.cpp` file is one suite, and every test case carries a tier tag (`[L0]`, `[L1]`, `[L2]`) plus the requirement tags it verifies (`[FRS-3.5]`, ...):
 
-```powershell
-# Run full suite (L0, L1, L2) and export JUnit XML reports
-powershell -ExecutionPolicy Bypass -File .\run_tests.ps1 -Xml
-
-# Run specific tiers
-.\run_tests.ps1 -Tier l0
-.\run_tests.ps1 -Tier l1
-.\run_tests.ps1 -Tier l2
-```
-
-Alternatively, use `make`:
 ```sh
-make test-all   # Run all 3 tiers
-make test-l0    # Run 9 Tier L0 unit suites
-make test-l1    # Run 3 Tier L1 integration suites
-make test-l2    # Run Tier L2 System UAT suite
-make test-xml   # Generate JUnit XML reports in reports/
+./scripts/run_tests.sh --tier all            # all 13 suites
+./scripts/run_tests.sh --tier l1             # one tier: l0 | l1 | l2
+./scripts/run_tests.sh --tier all --xml      # JUnit XML + summary JSON under reports/ (what CI runs)
+./scripts/run_tests.sh --suite test_Seat     # one suite
+./scripts/run_tests.sh --list                # suites, source files and tiers
 ```
+
+or through `make`: `make test`, `make test-l0|test-l1|test-l2`, `make test-xml`, `make list-suites`.
+`make SANITIZE=1 tests && ./scripts/run_tests.sh --no-build` runs every suite under AddressSanitizer and UBSan.
+
+The runner gives each suite a fresh temporary copy of `data/test_env` and fixes `TZ=UTC` and `ARS_RANDOM_SEED`, so runs are deterministic and never modify tracked files.
 
 ### CI/CD & Automated Agentic Debugging (AFRP)
 
 The testbed includes a fully standardized **Jenkins CI/CD** pipeline and an **AFRP adapter manifest**:
-- **Pipeline:** [`Jenkinsfile`](/Jenkinsfile) executes a 6-stage regression pipeline and triggers a generic failure hook passing standard metadata.
+- **Pipeline:** [`Jenkinsfile`](/Jenkinsfile) runs a 6-stage Linux pipeline inside [`ci/Dockerfile`](/ci/Dockerfile) and triggers a generic AFRP failure hook.
 - **Manifest:** [`afrp.config.json`](/afrp.config.json) defines project language, toolchain, paths, and commands in a declarative format.
 - **Setup Guide:** See [Jenkins CI/CD & AFRP Onboarding Guide](/docs/jenkins_setup.md) for full configuration steps.
 - **Traceability:** See [Bi-Directional Traceability Matrix](/docs/traceability_matrix.md) mapping all functional requirements to tests.
 
 ### Regression Status
 
-The testbed achieves a **100% passing baseline (5,746 assertions across 13 test suites)** with zero test flakiness and zero pollution of production `data/` files. See the comprehensive [Testing Report](/tests/Testing_Report.md) for full metrics.
+The testbed achieves a **100% passing baseline (265 assertions in 16 test cases across 13 suites, also clean under ASan/UBSan)** with zero test flakiness and zero pollution of production `data/` files. See the comprehensive [Testing Report](/tests/Testing_Report.md) for full metrics.
 
 ## Clean build files
 

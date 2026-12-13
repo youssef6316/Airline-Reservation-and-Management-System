@@ -1,141 +1,111 @@
-# ==============================
-# Airline Reservation System Makefile
-# ==============================
+# ==============================================================================
+# Airline Reservation System - Linux build (GNU Make + g++, C++17)
+#
+#   make                 build the application            -> bin/AirlineReservationSystem
+#   make tests           build every test suite            -> bin/tests/<dir>/test_<Name>
+#   make test            build + run all tiers             (scripts/run_tests.sh --tier all)
+#   make test-l0|l1|l2   build + run one tier              (Catch2 tags [L0] / [L1] / [L2])
+#   make test-xml        all tiers with JUnit XML          -> reports/junit_all_<suite>.xml
+#   make list-suites     print suite, source and tiers
+#   make SANITIZE=1 ...  build with AddressSanitizer + UndefinedBehaviorSanitizer
+#
+# Test suites are discovered automatically: any tests/unit/**/test_*.cpp is a suite, so a new test file is
+# built and run by CI without editing this file or the Jenkinsfile. Object files carry -MMD dependency
+# tracking, so editing a header or a source file always rebuilds every binary that uses it.
+# ==============================================================================
 
-# Compiler and flags
-CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra
+CXX      ?= g++
+CXXSTD   := -std=c++17
+WARNINGS := -Wall -Wextra
+OPTFLAGS ?= -O0 -g
+INC_FLAGS := -Iinclude -Iinclude/core -Iinclude/crew -Iinclude/payment -Iinclude/reports \
+             -Iinclude/repositories -Iinclude/roles -Iinclude/system -Iinclude/utils -Ithird_party
 
-# Project directories
-SRC_DIR := src
-INCLUDE_DIR := include
+ifeq ($(SANITIZE),1)
+  SAN_FLAGS := -fsanitize=address,undefined -fno-omit-frame-pointer
+endif
+
+CPPFLAGS += $(INC_FLAGS) -MMD -MP
+CXXFLAGS += $(CXXSTD) $(WARNINGS) $(OPTFLAGS) $(SAN_FLAGS)
+LDFLAGS  += $(SAN_FLAGS)
+
 BUILD_DIR := build
-BIN_DIR := bin
-TARGET := $(BIN_DIR)/AirlineReservationSystem
+OBJ_DIR   := $(BUILD_DIR)/obj
+BIN_DIR   := bin
+TARGET    := $(BIN_DIR)/AirlineReservationSystem
+LIB       := $(BUILD_DIR)/libars.a
 
-# Explicit include flags (portable across Windows cmd, PowerShell, and bash)
-INC_FLAGS := -Iinclude -Iinclude/core -Iinclude/crew -Iinclude/payment -Iinclude/reports -Iinclude/repositories -Iinclude/roles -Iinclude/system -Iinclude/utils -Ithird_party
+# Application sources. main.cpp and the interactive Menu are the UI layer; everything else is the testable
+# core library that every test suite links against.
+APP_SRCS  := $(sort $(shell find src -name '*.cpp'))
+UI_SRCS   := src/main.cpp src/system/Menu.cpp
+LIB_SRCS  := $(filter-out $(UI_SRCS),$(APP_SRCS))
+LIB_OBJS  := $(LIB_SRCS:%.cpp=$(OBJ_DIR)/%.o)
+UI_OBJS   := $(UI_SRCS:%.cpp=$(OBJ_DIR)/%.o)
 
-# Add include flags to compiler flags
-CXXFLAGS += $(INC_FLAGS)
+TEST_SRCS := $(sort $(shell find tests/unit -name 'test_*.cpp'))
+TEST_OBJS := $(TEST_SRCS:%.cpp=$(OBJ_DIR)/%.o)
+TEST_BINS := $(patsubst tests/unit/%.cpp,$(BIN_DIR)/tests/%,$(TEST_SRCS))
 
-# Portable source file discovery
-SRCS := $(wildcard $(SRC_DIR)/*.cpp) $(wildcard $(SRC_DIR)/*/*.cpp)
-OBJS := $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o)
-NON_MAIN_SRCS := $(filter-out $(SRC_DIR)/main.cpp, $(SRCS))
-NON_MAIN_OBJS := $(filter-out $(BUILD_DIR)/main.o, $(OBJS))
+DEPS := $(LIB_OBJS:.o=.d) $(UI_OBJS:.o=.d) $(TEST_OBJS:.o=.d)
 
-# Create directories automatically
-$(shell mkdir -p $(BIN_DIR))
-$(shell mkdir -p $(BUILD_DIR))
+.DEFAULT_GOAL := all
 
-# Default target
+# ------------------------------------------------------------------------------ build
 all: $(TARGET)
 
-# Link object files
-$(TARGET): $(OBJS)
-	@echo "🔗 Linking..."
-	$(CXX) $(OBJS) -o $(TARGET)
-	@echo "✅ Build complete: $(TARGET)"
+$(TARGET): $(UI_OBJS) $(LIB)
+	@mkdir -p $(@D)
+	$(CXX) $(LDFLAGS) $^ -o $@
+	@echo "Build complete: $@"
 
-# Compile source files
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
-	@mkdir -p $(dir $@)
-	@echo "🧩 Compiling $<..."
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+$(LIB): $(LIB_OBJS)
+	@mkdir -p $(@D)
+	$(AR) rcs $@ $^
 
-# Run the program
-run: all
-	@echo
-	@echo "🚀 Running Airline Reservation System..."
-	@./$(TARGET)
+$(OBJ_DIR)/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
-# Clean build and binary files
+tests: $(TEST_BINS)
+
+$(BIN_DIR)/tests/%: $(OBJ_DIR)/tests/unit/%.o $(LIB)
+	@mkdir -p $(@D)
+	$(CXX) $(LDFLAGS) $^ -o $@
+
+# ------------------------------------------------------------------------------ run
+run: $(TARGET)
+	./$(TARGET)
+
+test:
+	./scripts/run_tests.sh --tier all
+
+test-l0:
+	./scripts/run_tests.sh --tier l0
+
+test-l1:
+	./scripts/run_tests.sh --tier l1
+
+test-l2:
+	./scripts/run_tests.sh --tier l2
+
+test-all: test
+
+test-xml:
+	./scripts/run_tests.sh --tier all --xml
+
+list-suites:
+	@./scripts/run_tests.sh --list
+
+# ------------------------------------------------------------------------------ housekeeping
 clean:
-	@echo "🧹 Cleaning..."
 	rm -rf $(BUILD_DIR) $(BIN_DIR)
-	@echo "🧼 Clean done."
 
-# Rebuild everything
-rebuild: clean all
+rebuild: clean
+	$(MAKE) all
 
-# ==============================
-# Regression Test Suites (Catch2)
-# ==============================
-TEST_REPORT_DIR := reports
+.PHONY: all tests run test test-l0 test-l1 test-l2 test-all test-xml list-suites clean rebuild
+# Keep object files when a link fails, so the next run only redoes the link.
+.SECONDARY: $(LIB_OBJS) $(UI_OBJS) $(TEST_OBJS)
 
-# L0 Unit Tests
-TEST_L0_SRCS := tests/unit/core/test_Seat.cpp \
-                tests/unit/core/test_Aircraft.cpp \
-                tests/unit/core/test_Flight.cpp \
-                tests/unit/core/test_MaintenanceLog.cpp \
-                tests/unit/roles/test_IUser.cpp \
-                tests/unit/payment/test_Payment.cpp \
-                tests/unit/utils/test_IdGenerator.cpp \
-                tests/unit/utils/test_JsonHandler.cpp \
-                tests/unit/repositories/test_Repositories.cpp
-
-# L1 Integration Tests
-TEST_L1_SRCS := tests/unit/integration/test_ReservationService_Final.cpp \
-                tests/unit/integration/test_AuthService.cpp \
-                tests/unit/integration/test_AdminOps.cpp
-
-# L2 System / UAT Tests
-TEST_L2_SRCS := tests/unit/integration/test_SystemUAT.cpp
-
-$(TEST_REPORT_DIR):
-	@mkdir -p $(TEST_REPORT_DIR)
-	@mkdir -p $(TEST_REPORT_DIR)/logs
-	@mkdir -p $(TEST_REPORT_DIR)/dumps
-
-# Build and run L0 unit tests
-test-l0: $(BIN_DIR)
-	@echo "🧪 Running Tier L0 Unit Tests..."
-	$(CXX) $(CXXFLAGS) tests/unit/core/test_Seat.cpp src/core/Seat.cpp src/core/Aircraft.cpp -o $(BIN_DIR)/test_Seat.exe && ./$(BIN_DIR)/test_Seat.exe
-	$(CXX) $(CXXFLAGS) tests/unit/core/test_Aircraft.cpp src/core/Aircraft.cpp src/core/Seat.cpp -o $(BIN_DIR)/test_Aircraft.exe && ./$(BIN_DIR)/test_Aircraft.exe
-	$(CXX) $(CXXFLAGS) tests/unit/core/test_Flight.cpp src/core/Flight.cpp src/core/Aircraft.cpp src/core/Seat.cpp src/crew/Pilot.cpp src/crew/FlightAttendent.cpp src/crew/ICrewMember.cpp src/utils/IdGenerator.cpp -o $(BIN_DIR)/test_Flight.exe && ./$(BIN_DIR)/test_Flight.exe
-	$(CXX) $(CXXFLAGS) tests/unit/core/test_MaintenanceLog.cpp src/core/MaintenanceLog.cpp src/utils/IdGenerator.cpp -o $(BIN_DIR)/test_MaintenanceLog.exe && ./$(BIN_DIR)/test_MaintenanceLog.exe
-	$(CXX) $(CXXFLAGS) tests/unit/roles/test_IUser.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_IUser.exe && ./$(BIN_DIR)/test_IUser.exe
-	$(CXX) $(CXXFLAGS) tests/unit/payment/test_Payment.cpp src/payment/IPayment.cpp src/payment/Cash.cpp src/payment/CreditCard.cpp src/payment/Paypal.cpp -o $(BIN_DIR)/test_Payment.exe && ./$(BIN_DIR)/test_Payment.exe
-	$(CXX) $(CXXFLAGS) tests/unit/utils/test_IdGenerator.cpp src/utils/IdGenerator.cpp -o $(BIN_DIR)/test_IdGenerator.exe && ./$(BIN_DIR)/test_IdGenerator.exe
-	$(CXX) $(CXXFLAGS) tests/unit/utils/test_JsonHandler.cpp src/utils/JsonHandler.cpp -o $(BIN_DIR)/test_JsonHandler.exe && ./$(BIN_DIR)/test_JsonHandler.exe
-	$(CXX) $(CXXFLAGS) tests/unit/repositories/test_Repositories.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_Repositories.exe && ./$(BIN_DIR)/test_Repositories.exe
-	@echo "✅ All Tier L0 Unit Tests Passed!"
-
-# Build and run L1 integration tests
-test-l1: $(BIN_DIR)
-	@echo "🧪 Running Tier L1 Integration Tests..."
-	$(CXX) $(CXXFLAGS) tests/unit/integration/test_ReservationService_Final.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_ReservationService_Final.exe && ./$(BIN_DIR)/test_ReservationService_Final.exe
-	$(CXX) $(CXXFLAGS) tests/unit/integration/test_AuthService.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_AuthService.exe && ./$(BIN_DIR)/test_AuthService.exe
-	$(CXX) $(CXXFLAGS) tests/unit/integration/test_AdminOps.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_AdminOps.exe && ./$(BIN_DIR)/test_AdminOps.exe
-	@echo "✅ All Tier L1 Integration Tests Passed!"
-
-# Build and run L2 system tests
-test-l2: $(BIN_DIR)
-	@echo "🧪 Running Tier L2 System UAT Tests..."
-	$(CXX) $(CXXFLAGS) tests/unit/integration/test_SystemUAT.cpp $(NON_MAIN_SRCS) -o $(BIN_DIR)/test_SystemUAT.exe && ./$(BIN_DIR)/test_SystemUAT.exe
-	@echo "✅ All Tier L2 System Tests Passed!"
-
-# Run all test tiers
-test-all: test-l0 test-l1 test-l2
-	@echo "🎉 All Test Tiers (L0, L1, L2) Passed Successfully!"
-
-# Jenkins CI/CD JUnit XML reporting
-test-xml: $(BIN_DIR) $(TEST_REPORT_DIR)
-	@echo "📊 Executing all test suites with JUnit XML reporting..."
-	./$(BIN_DIR)/test_Seat.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_seat.xml
-	./$(BIN_DIR)/test_Aircraft.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_aircraft.xml
-	./$(BIN_DIR)/test_Flight.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_flight.xml
-	./$(BIN_DIR)/test_MaintenanceLog.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_maintenance.xml
-	./$(BIN_DIR)/test_IUser.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_user.xml
-	./$(BIN_DIR)/test_Payment.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_payment.xml
-	./$(BIN_DIR)/test_IdGenerator.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_id.xml
-	./$(BIN_DIR)/test_JsonHandler.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_json.xml
-	./$(BIN_DIR)/test_Repositories.exe -r junit -o $(TEST_REPORT_DIR)/junit_l0_repositories.xml
-	./$(BIN_DIR)/test_ReservationService_Final.exe -r junit -o $(TEST_REPORT_DIR)/junit_l1_reservation.xml
-	./$(BIN_DIR)/test_AuthService.exe -r junit -o $(TEST_REPORT_DIR)/junit_l1_auth.xml
-	./$(BIN_DIR)/test_AdminOps.exe -r junit -o $(TEST_REPORT_DIR)/junit_l1_admin.xml
-	./$(BIN_DIR)/test_SystemUAT.exe -r junit -o $(TEST_REPORT_DIR)/junit_l2_system.xml
-	@echo "✅ All JUnit XML reports generated in $(TEST_REPORT_DIR)/"
-
-.PHONY: all run clean rebuild test-l0 test-l1 test-l2 test-all test-xml
+-include $(DEPS)

@@ -48,11 +48,7 @@ std::string FlightRepository::nextDateString(const std::string& dateYMD)
     std::time_t t = std::mktime(&tm);
     t += 24 * 60 * 60; // add one day
     std::tm nextTm;
-#ifdef _WIN32
-    localtime_s(&nextTm, &t);
-#else
     localtime_r(&t, &nextTm);
-#endif
     std::ostringstream oss;
     oss << std::put_time(&nextTm, "%Y-%m-%d");
     return oss.str();

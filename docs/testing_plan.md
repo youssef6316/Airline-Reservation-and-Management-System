@@ -131,32 +131,17 @@ UI Smoke Check & Export
 ## 6. Tooling Stack & Execution Profiles
 
 - **Testing Framework:** `Catch2` v2.13.10 (`third_party/catch.hpp`).
-- **Toolchain:** MSYS2 UCRT (`g++ -std=c++17 -Wall -Wextra`).
-- **Path Isolation Mechanism:** `include/utils/PathConfig.hpp` (`PathConfig::setDataDir("data/test_env")`) ensures zero test writes to production `data/*.json`.
-- **Build System Targets (`Makefile`):**
-  - `make test-l0`: Builds and executes 9 Tier L0 unit test suites.
-  - `make test-l1`: Builds and executes 3 Tier L1 integration test suites.
-  - `make test-l2`: Builds and executes Tier L2 End-to-End System UAT suite.
-  - `make test-all`: Executes all tiers sequentially (L0 $\rightarrow$ L1 $\rightarrow$ L2).
-  - `make test-xml`: Executes all suites with Catch2 `-r junit -o reports/<name>.xml` for Jenkins CI/CD.
-- **Cross-Platform Test Runner (`run_tests.ps1`):**
-  - Run all: `powershell -ExecutionPolicy Bypass -File .\run_tests.ps1`
-  - Run specific tier: `.\run_tests.ps1 -Tier l0` | `l1` | `l2`
-  - Generate JUnit XML for Jenkins: `.\run_tests.ps1 -Xml`
-- **Jenkins Pipeline Integration:**
-  ```groovy
-  stage('Regression Tests') {
-      steps {
-          powershell 'powershell -ExecutionPolicy Bypass -File .\\run_tests.ps1 -Xml'
-      }
-      post {
-          always {
-              junit 'reports/*.xml'
-          }
-      }
-  }
-  ```
-- **AFRP CI/CD Specification:** See [Jenkins CI/CD & AFRP Onboarding Guide](jenkins_setup.md) for full pipeline architecture and the universal adapter manifest (`afrp.config.json`).
+- **Platform & Toolchain:** Linux, `g++` 13 (`-std=c++17 -Wall -Wextra`), GNU Make; CI and the AFRP sandbox share the `ci/Dockerfile` image.
+- **Path Isolation Mechanism:** `include/utils/PathConfig.hpp`. Fixtures call `PathConfig::setDataDir(PathConfig::testDataDir())`; the runner sets `ARS_TEST_DATA_DIR` to a fresh temporary copy of `data/test_env` for every suite, so neither production `data/*.json` nor the tracked fixtures are ever written.
+- **Determinism:** `TZ=UTC`, `LC_ALL=C` and `ARS_RANDOM_SEED` (seeds `IdGenerator`) are fixed by the runner.
+- **Suite & tier conventions:** every `tests/unit/**/test_*.cpp` is one suite (binary `bin/tests/...`); each `TEST_CASE` carries one tier tag `[L0]`, `[L1]` or `[L2]` and its requirement tags (`[FRS-x.y]`, `[NFR-xx]`).
+- **Runner (`scripts/run_tests.sh`):**
+  - `./scripts/run_tests.sh --tier all|l0|l1|l2 [--xml]`
+  - `./scripts/run_tests.sh --suite <test_Name> [--filter "<Catch2 test spec>"]`
+  - Outputs `reports/junit_<tier>_<suite>.xml`, `reports/summary_<tier>.json`, `reports/logs/<tier>_<suite>.log`.
+- **Build System Targets (`Makefile`):** `make` (application), `make tests`, `make test`, `make test-l0|test-l1|test-l2`, `make test-xml`, `make list-suites`, `make SANITIZE=1 ...` (ASan + UBSan).
+- **Jenkins Pipeline Integration:** each tier stage runs `./scripts/run_tests.sh --tier <lN> --xml`; `post { always { junit 'reports/*.xml' } }`.
+- **AFRP CI/CD Specification:** see [Jenkins CI/CD & AFRP Onboarding Guide](jenkins_setup.md) and the manifest `afrp.config.json` (schema 2.0).
 
 ---
 

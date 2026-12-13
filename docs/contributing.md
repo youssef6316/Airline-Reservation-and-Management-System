@@ -7,7 +7,7 @@ This guide provides instructions for building, running, and extending the Airlin
 - **Compiler**: `g++` supporting C++17.
 - **Build Tool**: `GNU Make`.
 - **Dependencies**: `nlohmann/json` (included in `include/external`).
-- **OS**: Linux, macOS, or Windows (via WSL/MinGW).
+- **OS**: Linux (CI and the AFRP sandbox use `ci/Dockerfile`: Debian bookworm, g++ 13).
 
 ### Building the Project
 Run the following command from the project root:
@@ -20,7 +20,7 @@ This compiles the source files and links them into the executable located at `bi
 ```sh
 make run
 ```
-**Note**: Always run the application from the root directory so it can resolve the paths to the `data/` folder.
+**Note**: Run the application from the root directory so it can resolve `data/`, or set `ARS_DATA_DIR`. Never hardcode a `"data/..."` path: use the `PathConfig` getters.
 
 ## 2. Contribution Workflow
 
@@ -41,8 +41,18 @@ make run
 3. Ensure existing JSON files in `data/` are updated to match the new schema to avoid deserialization errors.
 
 ## 3. Testing Strategy
-Currently, the system is validated via **manual integration testing**:
-- **Scenario Testing**: Using the console menu to verify a complete "Booking $\rightarrow$ Check-in $\rightarrow$ Cancellation" flow.
-- **Edge Case Testing**: Attempting to book an already reserved seat or logging in with incorrect credentials.
 
-*Future Improvement*: extend the project's features and scope by integeration with real payment gateways, building interactive GUI for user interaction, or cnnection of DB storage units rather than JSON files.
+The system is validated by an automated, tiered Catch2 suite (see `docs/testing_plan.md` and `tests/Testing_Report.md`).
+
+### Adding a Test
+1. Create `tests/unit/<area>/test_<Name>.cpp` (the file stem must be unique). Start it with `#define CATCH_CONFIG_MAIN` and `#include "catch.hpp"`.
+2. Tag every `TEST_CASE` with exactly one tier, `[L0]` (isolated unit), `[L1]` (service/integration) or `[L2]` (end-to-end), and with every requirement it verifies, for example `"[reservation][FRS-3.5][L1]"`.
+3. Tests that touch persistence must use an RAII fixture that calls `PathConfig::setDataDir(PathConfig::testDataDir())` and build every path through `PathConfig` getters. Scratch files go under `ARS_TEST_TMP_DIR`, never inside the repository.
+4. Run `./scripts/run_tests.sh --suite test_<Name>`. Nothing else needs registering: `make` and CI discover the suite automatically.
+5. Add the test to the backward table of `docs/traceability_matrix.md`.
+
+### Before Opening a Pull Request
+- `./scripts/run_tests.sh --tier all` passes, and `git status` shows no change under `data/` or `tests/` other than your own edits.
+- `make clean && make SANITIZE=1 tests && ./scripts/run_tests.sh --no-build` passes.
+
+*Future Improvement*: extend the project's features and scope by integration with real payment gateways, an interactive GUI, or a database instead of JSON files.

@@ -7,6 +7,7 @@
 #include "repositories/ReservationRepository.hpp"
 #include "repositories/MaintenanceRepository.hpp"
 #include "utils/JsonHandler.hpp"
+#include "utils/PathConfig.hpp"
 #include "core/Flight.hpp"
 #include "core/Aircraft.hpp"
 #include <cstdio>
@@ -23,7 +24,7 @@ struct TempFileFixture {
 
 TEST_CASE("Repositories CRUD & Query Tests [FRS-1.4][FRS-2.1][FRS-2.2][FRS-2.3][L0]", "[repositories][L0]") {
     SECTION("FlightRepository CRUD and Search Query") {
-        TempFileFixture fix("data/test_env/test_repo_flights.json", json::array());
+        TempFileFixture fix(PathConfig::testDataDir() + "/test_repo_flights.json", json::array());
         FlightRepository repo(fix.path);
 
         auto craft = Aircraft::creat("Boeing 737", 50);
@@ -59,7 +60,7 @@ TEST_CASE("Repositories CRUD & Query Tests [FRS-1.4][FRS-2.1][FRS-2.2][FRS-2.3][
     }
 
     SECTION("User Repositories Authentication & Lookup") {
-        TempFileFixture fixPass("data/test_env/test_repo_pass.json", json::array());
+        TempFileFixture fixPass(PathConfig::testDataDir() + "/test_repo_pass.json", json::array());
         PassengerRepository pRepo(fixPass.path);
 
         json passJson = {
@@ -81,7 +82,7 @@ TEST_CASE("Repositories CRUD & Query Tests [FRS-1.4][FRS-2.1][FRS-2.2][FRS-2.3][
         REQUIRE(authFail == std::nullopt);
 
         // Admin repository test
-        TempFileFixture fixAdmin("data/test_env/test_repo_admin.json", json::array());
+        TempFileFixture fixAdmin(PathConfig::testDataDir() + "/test_repo_admin.json", json::array());
         AdministratorRepository aRepo(fixAdmin.path);
 
         json adminJson = {
